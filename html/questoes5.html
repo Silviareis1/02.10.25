@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Simulação Populacional</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f9f9f9;
+    }
+    .box {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      max-width: 500px;
+      margin: auto;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      margin-top: 16px;
+      padding: 10px;
+      border: none;
+      background: #2563eb;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1e4ed9;
+    }
+    .erro {
+      color: red;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    .sucesso {
+      margin-top: 16px;
+      padding: 10px;
+      background: #e0f7e9;
+      border: 1px solid #34d399;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Simulação: Quando A ultrapassa B?</h2>
+    <form id="form">
+      <label for="popA">População inicial de A:</label>
+      <input type="number" id="popA" required value="80000">
+
+      <label for="taxaA">Taxa anual de crescimento A (%):</label>
+      <input type="number" id="taxaA" required value="3" step="0.01">
+
+      <label for="popB">População inicial de B:</label>
+      <input type="number" id="popB" required value="200000">
+
+      <label for="taxaB">Taxa anual de crescimento B (%):</label>
+      <input type="number" id="taxaB" required value="1.5" step="0.01">
+
+      <button type="submit">Calcular</button>
+      <button type="button" id="reset">Resetar</button>
+    </form>
+    <div id="mensagem"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const msg = document.getElementById("mensagem");
+    const resetBtn = document.getElementById("reset");
+
+    form.addEventListener("submit", function(ev) {
+      ev.preventDefault();
+
+      // pegar valores
+      let popA = Number(document.getElementById("popA").value);
+      let taxaA = Number(document.getElementById("taxaA").value) / 100;
+      let popB = Number(document.getElementById("popB").value);
+      let taxaB = Number(document.getElementById("taxaB").value) / 100;
+
+      // validações
+      if (popA < 0 || popB < 0) {
+        msg.innerHTML = `<div class="erro">Erro: as populações não podem ser negativas.</div>`;
+        return;
+      }
+      if (popB <= popA) {
+        msg.innerHTML = `<div class="erro">Erro: a população de B deve ser maior que a de A.</div>`;
+        return;
+      }
+      if (taxaA <= taxaB) {
+        msg.innerHTML = `<div class="erro">Erro: a taxa de crescimento de A deve ser maior que a de B.</div>`;
+        return;
+      }
+
+      // cálculo
+      let anos = 0;
+      while (popA < popB) {
+        popA += popA * taxaA;
+        popB += popB * taxaB;
+        anos++;
+      }
+
+      msg.innerHTML = `
+        <div class="sucesso">
+          Serão necessários <strong>${anos} anos</strong> para que A (≈ ${Math.floor(popA)}) 
+          ultrapasse ou iguale B (≈ ${Math.floor(popB)}).
+        </div>
+      `;
+    });
+
+    resetBtn.addEventListener("click", function() {
+      form.reset();
+      msg.innerHTML = "";
+    });
+  </script>
+</body>
+</html>

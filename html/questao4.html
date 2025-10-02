@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Simulação de Crescimento Populacional</title>
+	<style>
+		:root {
+			--bg: #f6f8fb;
+			--card: #ffffff;
+			--accent: #2563eb;
+			--muted: #6b7280;
+			--success: #10b981;
+			--danger: #ef4444;
+			--glass: rgba(255, 255, 255, 0.6);
+			font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+		}
+
+		body {
+			margin: 0;
+			background: linear-gradient(180deg, var(--bg), #eef2f7 60%);
+			color: #0f172a;
+			padding: 24px;
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+		}
+
+		.container {
+			max-width: 920px;
+			margin: 0 auto;
+			background: var(--card);
+			border-radius: 12px;
+			box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+			padding: 20px;
+		}
+
+		h1 {
+			margin: 0 0 8px;
+			font-size: 20px;
+		}
+
+		p.lead {
+			margin: 0 0 18px;
+			color: var(--muted);
+		}
+
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+			gap: 12px;
+		}
+
+		label {
+			display: block;
+			font-size: 13px;
+			margin-bottom: 6px;
+			color: var(--muted);
+		}
+
+		input[type="number"] {
+			width: 100%;
+			padding: 10px 12px;
+			border: 1px solid #e6e9ef;
+			border-radius: 8px;
+			font-size: 14px;
+			box-sizing: border-box;
+		}
+
+		.row {
+			display: flex;
+			gap: 10px;
+			margin-top: 12px;
+			flex-wrap: wrap;
+		}
+
+		button {
+			background: var(--accent);
+			color: white;
+			border: none;
+			padding: 10px 14px;
+			border-radius: 10px;
+			cursor: pointer;
+			font-weight: 600;
+			box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
+		}
+
+		button.secondary {
+			background: transparent;
+			color: var(--accent);
+			border: 1px solid #dbeafe;
+			box-shadow: none;
+			font-weight: 600;
+		}
+
+		.result {
+			margin-top: 18px;
+			padding: 14px;
+			border-radius: 10px;
+			background: linear-gradient(180deg, #fbfdff, #f7fbff);
+			border: 1px solid #eef6ff;
+		}
+
+		.big {
+			font-size: 20px;
+			font-weight: 700;
+			margin: 6px 0;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			margin-top: 14px;
+			font-size: 13px;
+		}
+
+		th,
+		td {
+			padding: 8px 10px;
+			border-bottom: 1px solid #eef2f7;
+			text-align: right;
+		}
+
+		th {
+			background: #fbfdff;
+			text-align: right;
+			color: var(--muted);
+			font-weight: 600
+		}
+
+		td.year {
+			text-align: center;
+			font-weight: 600;
+			color: var(--muted);
+			width: 80px
+		}
+
+		.muted {
+			color: var(--muted)
+		}
+
+		.note {
+			font-size: 13px;
+			color: var(--muted);
+			margin-top: 8px
+		}
+
+		.danger {
+			color: var(--danger);
+			font-weight: 700
+		}
+
+		.controls {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+
+		@media (max-width:520px) {
+			.grid {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container" role="main" aria-labelledby="title">
+		<h1 id="title">Simulação: Quando A ultrapassa B?</h1>
+		<p class="lead">Informe as populações iniciais e as taxas anuais (%). O cálculo assume crescimento composto
+			anual.</p>
+
+		<form id="form">
+			<div class="grid">
+				<div>
+					<label for="popA">População inicial - País A</label>
+					<input id="popA" type="number" min="1" step="1" value="80000" required />
+				</div>
+
+				<div>
+					<label for="rateA">Taxa anual - País A (%)</label>
+					<input id="rateA" type="number" min="0" step="0.01" value="3" required />
+				</div>
+
+				<div>
+					<label for="popB">População inicial - País B</label>
+					<input id="popB" type="number" min="1" step="1" value="200000" required />
+				</div>
+
+				<div>
+					<label for="rateB">Taxa anual - País B (%)</label>
+					<input id="rateB" type="number" min="0" step="0.01" value="1.5" required />
+				</div>
+			</div>
+
+			<div class="row">
+				<div class="controls">
+					<button id="run" type="submit">Simular</button>
+					<button id="reset" type="button" class="secondary">Resetar valores</button>
+					<button id="export" type="button" class="secondary" title="Exportar tabela como CSV">Exportar
+						CSV</button>
+				</div>
+			</div>
+		</form>
+
+		<div id="output" class="result" aria-live="polite" style="display:none;">
+			<div id="summary">
+				<div class="muted">Resultado:</div>
+				<div id="yearsText" class="big"></div>
+				<div id="finalPops" class="muted"></div>
+			</div>
+
+			<div id="tableWrap" style="overflow:auto;">
+				<table id="table" aria-describedby="tableDesc">
+					<thead>
+						<tr>
+							<th>Ano</th>
+							<th>Pop A</th>
+							<th>Pop B</th>
+							<th>Observação</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+			<div id="tableDesc" class="note">Tabela ano a ano até o país A ultrapassar ou igualar o país B.</div>
+		</div>
+
+		<div id="message" class="note"></div>
+	</div>
+
+	<script>
+		// Utilitários
+		const $ = id => document.getElementById(id);
+		const fmt = n => (Math.round(n)).toLocaleString('pt-BR');
+
+		function simulate(popA, rateA, popB, rateB, maxYears = 1000) {
+			// usa crescimento composto anual
+			const rows = [];
+			let year = 0;
+			rows.push({ year, popA, popB, note: (popA >= popB ? 'A já >= B no ano 0' : '') });
+
+			// segurança: se taxaA <= taxaB e popA < popB, nunca alcançará (em termos estritos)
+			if (popA < popB && rateA <= rateB) {
+				return { rows, reached: false, years: null, reason: 'Taxa de A não é maior que a de B; A não alcançará B.' };
+			}
+
+			while (popA < popB && year < maxYears) {
+				year++;
+				popA = popA + popA * rateA;
+				popB = popB + popB * rateB;
+				const note = popA >= popB ? 'A alcança/ultrapassa aqui' : '';
+				rows.push({ year, popA, popB, note });
+			}
+
+			if (popA >= popB) {
+				return { rows, reached: true, years: year, finalA: popA, finalB: popB };
+			} else {
+				return { rows, reached: false, years: null, reason: 'Limite de anos atingido sem que A alcançasse B.' };
+			}
+		}
+
+		// DOM
+		const form = $('form');
+		const output = $('output');
+		const tbody = document.querySelector('#table tbody');
+		const yearsText = $('yearsText');
+		const finalPops = $('finalPops');
+		const message = $('message');
+		const exportBtn = $('export');
+		const resetBtn = $('reset');
+
+		function showMessage(text, isError = false) {
+			message.textContent = text || '';
+			message.className = isError ? 'note danger' : 'note';
+		}
+
+		function renderResult(result) {
+			tbody.innerHTML = '';
+			if (!result) return;
+			// preencher tabela
+			result.rows.forEach(r => {
+				const tr = document.createElement('tr');
+				const tdYear = document.createElement('td');
+				tdYear.className = 'year';
+				tdYear.textContent = r.year;
+				const tdA = document.createElement('td');
+				tdA.textContent = fmt(r.popA);
+				const tdB = document.createElement('td');
+				tdB.textContent = fmt(r.popB);
+				const tdNote = document.createElement('td');
+				tdNote.textContent = r.note || '';
+				tr.appendChild(tdYear);
+				tr.appendChild(tdA);
+				tr.appendChild(tdB);
+				tr.appendChild(tdNote);
+				tbody.appendChild(tr);
+			});
+
+			if (result.reached) {
+				yearsText.textContent = `Anos necessários: ${result.years}`;
+				finalPops.textContent = `População final A: ${fmt(result.finalA)} • População final B: ${fmt(result.finalB)}`;
+				showMessage('');
+			} else {
+				yearsText.textContent = `Não alcançou`;
+				finalPops.textContent = '';
+				showMessage(result.reason || 'Não foi possível — condições não atendidas.', true);
+			}
+
+			document.getElementById('output').style.display = 'block';
+		}
+
+		function getInputs() {
+			const popA = Number($('popA').value);
+			const rateA = Number($('rateA').value) / 100;
+			const popB = Number($('popB').value);
+			const rateB = Number($('rateB').value) / 100;
+			return { popA, rateA, popB, rateB };
+		}
+
+		form.addEventListener('submit', (ev) => {
+			ev.preventDefault();
+			const { popA, rateA, popB, rateB } = getInputs();
+			// validação básica
+			if (!isFinite(popA) || !isFinite(popB) || popA <= 0 || popB <= 0) {
+				showMessage('Informe populações iniciais válidas (>0).', true);
+				return;
+			}
+			if (!isFinite(rateA) || !isFinite(rateB) || rateA < 0 || rateB < 0) {
+				showMessage('Informe taxas válidas (>=0).', true);
+				return;
+			}
+
+			// simula
+			const res = simulate(popA, rateA, popB, rateB, 5000);
+			renderResult(res);
+		});
+
+		resetBtn.addEventListener('click', () => {
+			$('popA').value = 80000;
+			$('rateA').value = 3;
+			$('popB').value = 200000;
+			$('rateB').value = 1.5;
+			tbody.innerHTML = '';
+			document.getElementById('output').style.display = 'none';
+			showMessage('');
+		});
+
+		// Export CSV
+		exportBtn.addEventListener('click', () => {
+			const rows = Array.from(document.querySelectorAll('#table tbody tr'));
+			if (rows.length === 0) {
+				showMessage('Não há dados para exportar. Execute a simulação primeiro.', true);
+				return;
+			}
+			const csv = [];
+			csv.push(['Ano', 'PopA', 'PopB', 'Observação'].join(';'));
+			rows.forEach(r => {
+				const cells = Array.from(r.querySelectorAll('td')).map(td => td.textContent.replace(/\./g, '').replace(/,/g, '.'));
+				csv.push(cells.join(';'));
+			});
+			const blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'simulacao_populacoes.csv';
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+		});
+
+		// Executa uma simulação inicial automática (opcional)
+		document.addEventListener('DOMContentLoaded', () => {
+			form.dispatchEvent(new Event('submit'));
+		});
+	</script>
+</body>
+
+</html>
